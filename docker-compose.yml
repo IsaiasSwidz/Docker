@@ -1,0 +1,67 @@
+version: '3.8'
+
+services:
+    # Exemplo de aplicação de teste (você pode escolher outra, desde que rode em contêiner)
+  # Esta aplicação é apenas para ser monitorada
+  app-teste:
+    image: alpine:latest # Imagem Alpine como exemplo
+    container_name: app-teste-grupo1
+    # ports: # Não precisamos mapear uma porta se não for expor um serviço web
+    #   - "8080:80" # Mapeia a porta 80 do contêiner para 8080 do host
+    networks:
+      - monitoring_net
+    command: tail -f /dev/null # Mantém o contêiner em execução
+    # Vamos adicionar um volume para facilitar testes futuros, se necessário
+    volumes:
+      - app_data:/tmp # Exemplo de volume
+
+  # cAdvisor para coletar métricas dos contêineres
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:latest
+    container_name: cadvisor-grupo1
+    ports:
+      - "8081:8080" # Acesse cAdvisor em http://localhost:8081
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+      - /dev/disk/:/dev/disk:ro
+    networks:
+      - monitoring_net
+
+  # Prometheus para coletar e armazenar métricas
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus-grupo1
+    ports:
+      - "9090:9090" # Acesse Prometheus em http://localhost:9090
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml # Monta o arquivo de configuração
+      - prometheus_data:/prometheus # Volume para dados do Prometheus
+      - ./rules.yml:/etc/prometheus/rules.yml # Monta o arquivo de regras de alerta
+    command: --config.file=/etc/prometheus/prometheus.yml --storage.tsdb.path=/prometheus --web.console.libraries=/etc/prometheus/console_libraries --web.console.templates=/etc/prometheus/consoles --storage.tsdb.retention.time=200h --web.enable-lifecycle
+    networks:
+      - monitoring_net
+    depends_on:
+      - cadvisor
+
+  # Alertmanager para gerenciar alertas
+  alertmanager:
+    image: prom/alertmanager:latest
+    container_name: alertmanager-grupo1
+    ports:
+      - "9093:9093" # Acesse Alertmanager em http://localhost:9093 (opcional)
+    volumes:
+      - ./alertmanager.yml:/etc/alertmanager/alertmanager.yml # Monta o arquivo de configuração
+    command: --config.file=/etc/alertmanager/alertmanager.yml --storage.path=/alertmanager/data --data.retention=120h
+    networks:
+      - monitoring_net
+
+networks:
+  monitoring_net:
+    driver: bridge
+
+volumes:
+  prometheus_data:
+  app_data: # Volume para a aplicação de teste, se necessário

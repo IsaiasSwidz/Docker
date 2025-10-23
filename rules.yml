@@ -1,0 +1,12 @@
+# Exemplo se o rótulo correto for name="app-teste-grupo1"
+groups:
+- name: cpu_alerts
+  rules:
+  - alert: HighContainerCPUUsage
+    expr: avg by (name) (rate(container_cpu_usage_seconds_total{name="app-teste-grupo1"}[1m])) * 100 > 80
+    for: 2m
+    labels:
+      severity: warning
+    annotations:
+      summary: "Alta utilização de CPU detectada no contêiner 'app-teste-grupo1'"
+      description: "A CPU do contêiner 'app-teste-grupo1' está acima de 80% por mais de 2 minutos. Valor atual: {{ $value }}%"

@@ -1,0 +1,17 @@
+global:
+  # Nenhuma configuração global específica necessária para este exemplo
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s # Espera um pouco para agrupar alertas semelhantes
+  group_interval: 10s # Espera entre envios de notificações para o mesmo grupo
+  repeat_interval: 1h # Intervalo para repetir um alerta já notificado
+  receiver: 'grupo1-autoscaler' # Nome do receptor definido abaixo
+
+receivers:
+- name: 'grupo1-autoscaler'
+  webhook_configs:
+    - url: 'http://host.docker.internal:5000/webhook' # URL do script listener no host
+      # O host.docker.internal permite que o contêiner acesse o host
+      # A porta 5000 é um exemplo, ajuste conforme seu script listener
+      # O caminho /webhook é o ponto de entrada que seu script escuta
